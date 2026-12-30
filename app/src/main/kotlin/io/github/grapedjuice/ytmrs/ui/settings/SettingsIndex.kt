@@ -1,6 +1,7 @@
 package io.github.grapedjuice.ytmrs.ui.settings
 
 import androidx.annotation.StringRes
+import io.github.grapedjuice.ytmrs.BuildConfig
 import io.github.grapedjuice.ytmrs.R
 import io.github.grapedjuice.ytmrs.ui.AccountState
 import io.github.grapedjuice.ytmrs.ui.AppModel
@@ -34,6 +35,9 @@ private fun severalChannels(model: AppModel) = ((model.account.state.value as? A
 /** Aeri Link is not there on an Android that can't do it. */
 internal fun hasLink(model: AppModel) = model.services.link.available
 
+/** Discord is only in a build that has an app ID for it. */
+internal fun hasDiscord(@Suppress("UNUSED_PARAMETER") model: AppModel) = BuildConfig.DISCORD_APP_ID != 0L
+
 /**
  * Every setting there is, in the order of the pages. A new row on a page of Settings goes in
  * here too (SettingsIndexTest reads the pages and says which one is missing).
@@ -41,11 +45,13 @@ internal fun hasLink(model: AppModel) = model.services.link.available
 internal val settingEntries: List<SettingEntry> = listOf(
     // Account
     SettingEntry(SettingsPage.Account, R.string.sign_in, "log in login google account youtube", shown = ::signedOut),
+    SettingEntry(SettingsPage.Account, R.string.sign_in_phone_account, "log in login google account email address device pick choose", or = R.string.sign_in, shown = ::signedOut),
     SettingEntry(SettingsPage.Account, R.string.sign_out, "log out logout google account", shown = { !signedOut(it) }),
     SettingEntry(SettingsPage.Account, R.string.grp_channels, "channel brand account switch", shown = ::severalChannels),
 
     // Audio quality
     SettingEntry(SettingsPage.AudioQuality, R.string.audio_quality, "sound bitrate kbps 256 128 high standard premium data saver streaming"),
+    SettingEntry(SettingsPage.AudioQuality, R.string.music_premium, "youtube account subscription 256 high not detected", shown = { !signedOut(it) }),
     SettingEntry(SettingsPage.AudioQuality, R.string.audio_quality_mobile, "wifi sound bitrate cellular lte 5g data saver streaming"),
     SettingEntry(SettingsPage.AudioQuality, R.string.normalization, "volume loudness even level normal quiet"),
 
@@ -151,6 +157,8 @@ internal val settingEntries: List<SettingEntry> = listOf(
     SettingEntry(SettingsPage.Theme, R.string.theme_motion, "moving background blurred cover flowing animation"),
     SettingEntry(SettingsPage.Theme, R.string.dim_bright, "cover art darker white pictures"),
     SettingEntry(SettingsPage.Theme, R.string.hide_covers, "cover art pictures images text only"),
+    SettingEntry(SettingsPage.Theme, R.string.animated_covers, "cover moving motion video clips album art"),
+    SettingEntry(SettingsPage.Theme, R.string.clips_on_wifi, "animated covers clips video wifi mobile data cellular", under = R.string.animated_covers, or = R.string.animated_covers),
 
     // Motion
     SettingEntry(SettingsPage.Motion, R.string.animation_speed, "animations faster slower off"),
@@ -160,9 +168,28 @@ internal val settingEntries: List<SettingEntry> = listOf(
     // The computer, and scrobbling
     SettingEntry(SettingsPage.Connections, R.string.lastfm, "scrobble scrobbling lastfm"),
     SettingEntry(SettingsPage.Connections, R.string.listenbrainz, "scrobble scrobbling token"),
+    SettingEntry(SettingsPage.Discord, R.string.discord_rich_presence, "discord rich presence rpc", shown = ::hasDiscord),
+    SettingEntry(SettingsPage.Discord, R.string.discord_show_when_paused, "discord rich presence rpc pause", shown = ::hasDiscord),
+    SettingEntry(SettingsPage.Discord, R.string.discord_hide_details, "discord rich presence rpc privacy", shown = ::hasDiscord),
+    SettingEntry(SettingsPage.Discord, R.string.discord_reset, "discord rich presence rpc restore default", shown = ::hasDiscord),
+    SettingEntry(SettingsPage.Discord, R.string.discord_status_text, "discord rich presence rpc status", shown = ::hasDiscord),
+    SettingEntry(SettingsPage.Discord, R.string.discord_app_name, "discord rich presence rpc name listening to", shown = ::hasDiscord),
+    SettingEntry(SettingsPage.Discord, R.string.discord_line_1, "discord rich presence rpc card", shown = ::hasDiscord),
+    SettingEntry(SettingsPage.Discord, R.string.discord_line_2, "discord rich presence rpc card", shown = ::hasDiscord),
+    SettingEntry(SettingsPage.Discord, R.string.discord_show_artwork, "discord rich presence rpc cover album art", shown = ::hasDiscord),
+    SettingEntry(SettingsPage.Discord, R.string.discord_badge, "discord rich presence rpc icon", shown = ::hasDiscord),
+    SettingEntry(SettingsPage.Discord, R.string.discord_line_3, "discord rich presence rpc card", shown = ::hasDiscord),
+    SettingEntry(SettingsPage.Discord, R.string.discord_show_timestamps, "discord rich presence rpc time progress bar", shown = ::hasDiscord),
+    SettingEntry(SettingsPage.Discord, R.string.discord_link_line_1, "discord rich presence rpc link url", shown = ::hasDiscord),
+    SettingEntry(SettingsPage.Discord, R.string.discord_link_line_2, "discord rich presence rpc link url", shown = ::hasDiscord),
+    SettingEntry(SettingsPage.Discord, R.string.discord_link_artwork, "discord rich presence rpc link url", shown = ::hasDiscord),
+    SettingEntry(SettingsPage.Discord, R.string.discord_show_buttons, "discord rich presence rpc buttons links", shown = ::hasDiscord),
+    SettingEntry(SettingsPage.Discord, R.string.discord_first_button, "discord rich presence rpc button", shown = ::hasDiscord),
+    SettingEntry(SettingsPage.Discord, R.string.discord_second_button, "discord rich presence rpc button", shown = ::hasDiscord),
     SettingEntry(SettingsPage.Computer, R.string.link_page, "aeri link desktop pc mac pair remote control sync forget unpair", shown = ::hasLink),
     SettingEntry(SettingsPage.Computer, R.string.link_pair, "aeri link desktop pc mac connect code address", shown = ::hasLink),
     SettingEntry(SettingsPage.Computer, R.string.link_add_address, "aeri link computer vpn address ip add another", shown = ::hasLink),
+    SettingEntry(SettingsPage.Computer, R.string.find_share_settings, "aeri link desktop pc sync settings preferences crossfade gapless autoplay vpn", or = R.string.link_pair, shown = ::hasLink),
     SettingEntry(SettingsPage.Computer, R.string.find_share_sources, "aeri link desktop pc sync sources", or = R.string.link_pair, shown = ::hasLink),
     SettingEntry(SettingsPage.Computer, R.string.find_share_plays, "aeri link desktop pc sync listening history plays", or = R.string.link_pair, shown = ::hasLink),
 
@@ -172,6 +199,8 @@ internal val settingEntries: List<SettingEntry> = listOf(
     SettingEntry(SettingsPage.Storage, R.string.download_format, "aac opus codec offline downloads"),
     SettingEntry(SettingsPage.Storage, R.string.download_quality, "bitrate kbps high standard offline downloads"),
     SettingEntry(SettingsPage.Storage, R.string.download_liked, "automatic offline likes downloads"),
+    SettingEntry(SettingsPage.Storage, R.string.smart_downloads, "automatic offline most played history downloads"),
+    SettingEntry(SettingsPage.Storage, R.string.smart_downloads_count, "smart downloads number how many", or = R.string.smart_downloads),
     SettingEntry(SettingsPage.Storage, R.string.image_cache, "cache clear covers pictures space", under = R.string.grp_cache),
     SettingEntry(SettingsPage.Storage, R.string.lyrics_cache, "cache clear space", under = R.string.grp_cache),
 

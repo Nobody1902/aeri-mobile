@@ -449,7 +449,7 @@ class LinkSession internal constructor(
             paired.id, paired.name,
             (listOfNotNull(paired.address) + at() + was?.addresses.orEmpty()).filter { it.isPrivate && it !in typed }.distinct().take(LinkAddress.MOST),
             System.currentTimeMillis(), was?.shareSources ?: false, 0, was?.sharePlays ?: false, 0,
-            typed,
+            typed, was?.shareSettings ?: false, 0,
         )
         // Paired it is, even if whoever asked is gone by now.
         val saved = withContext(NonCancellable) { keep(kept.filter { it.computer.id != paired.id } + Kept(computer, paired.key)) }
@@ -498,6 +498,7 @@ class LinkSession internal constructor(
         } else {
             if (kept.none { it.computer.shareSources }) syncing.unshared(setOf(LinkCaps.SOURCES))
             if (kept.none { it.computer.sharePlays }) syncing.unshared(setOf(LinkCaps.PLAYS))
+            if (kept.none { it.computer.shareSettings }) syncing.unshared(setOf(LinkCaps.SETTINGS))
         }
     }
 
@@ -517,6 +518,17 @@ class LinkSession internal constructor(
         val now = kept.firstOrNull { it.computer.id == id }?.computer ?: return
         if (now.sharePlays == on) return
         edit(id) { it.copy(sharePlays = on, playsSince = 0) }
+        // Each session says at its start what is shared in it.
+        lines[id]?.restart()
+        follow()
+        if (!on) scope.launch { forgetTimes() }
+    }
+
+    /** Keeps how songs play, and what lists show, the same as on the computer [id], or stops to. */
+    fun shareSettings(id: String, on: Boolean) {
+        val now = kept.firstOrNull { it.computer.id == id }?.computer ?: return
+        if (now.shareSettings == on) return
+        edit(id) { it.copy(shareSettings = on, settingsSince = 0) }
         // Each session says at its start what is shared in it.
         lines[id]?.restart()
         follow()
@@ -960,7 +972,7 @@ class LinkSession internal constructor(
             followPicked()
             val now = System.currentTimeMillis()
             val computer = k.computer.met(c.hello.caps, both, now)
-            edit(id) { it.copy(name = LinkWire.name(c.hello.name, it.name), sourcesSince = computer.sourcesSince, playsSince = computer.playsSince) }
+            edit(id) { it.copy(name = LinkWire.name(c.hello.name, it.name), sourcesSince = computer.sourcesSince, playsSince = computer.playsSince, settingsSince = computer.settingsSince) }
             val a = if (LinkCaps.CONTROL in both) LinkAnswers(SystemClock::elapsedRealtime, { controls }, place) { c.send(it) } else null
             val r = LinkRemote(
                 this, SystemClock::elapsedRealtime, jumps = (state?.remote?.jumps ?: 0) + 1, out = { c.send(it) }, computer = id, controls = a != null,

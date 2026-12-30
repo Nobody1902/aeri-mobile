@@ -8,6 +8,9 @@ import androidx.media3.common.C
 import androidx.media3.common.Player
 import androidx.media3.common.util.UnstableApi
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
 
 /** Tells [PlayingNowStore] what plays, and the app that its widgets have something new to show. */
@@ -16,18 +19,25 @@ internal class PlayingNowPart(private val context: Context, private val services
     private lateinit var player: SwapPlayer
     private val store = PlayingNowStore.get(context)
     private val publish = Runnable { publishNow() }
+    private var detached = false
 
     override fun attach(player: SwapPlayer, scope: CoroutineScope) {
         this.player = player
         player.addListener(this)
         services.library?.let { library -> scope.launch { library.likeChanges.collect { soon() } } }
+        // Only Discord hears of this: the widgets show the phone's own song either way.
+        scope.launch(Dispatchers.Main) {
+            services.link.now.map { it.picked != null }.distinctUntilChanged().collect { tellDiscord() }
+        }
     }
 
     override fun detach() {
+        detached = true
         main.removeCallbacks(publish)
         player.removeListener(this)
         now()?.let { store.publish(it.stopped()) }
         YtmServices.onPlayingNow?.invoke(context)
+        YtmServices.onDiscordPlayback?.invoke(context, null)
     }
 
     override fun onEvents(player: Player, events: Player.Events) {
@@ -35,6 +45,7 @@ internal class PlayingNowPart(private val context: Context, private val services
                 Player.EVENT_MEDIA_ITEM_TRANSITION, Player.EVENT_TIMELINE_CHANGED, Player.EVENT_PLAY_WHEN_READY_CHANGED,
                 Player.EVENT_IS_PLAYING_CHANGED, Player.EVENT_POSITION_DISCONTINUITY, Player.EVENT_PLAYBACK_PARAMETERS_CHANGED,
                 Player.EVENT_SHUFFLE_MODE_ENABLED_CHANGED, Player.EVENT_REPEAT_MODE_CHANGED,
+                Player.EVENT_PLAYER_ERROR, Player.EVENT_PLAYBACK_STATE_CHANGED, Player.EVENT_PLAYBACK_SUPPRESSION_REASON_CHANGED,
             )
         ) soon()
     }
@@ -46,11 +57,27 @@ internal class PlayingNowPart(private val context: Context, private val services
     }
 
     private fun publishNow() {
-        // An empty player keeps the last song: the saved queue is on its way back, or Play brings it.
-        val now = now() ?: return
-        if (now == store.now.value) return
-        store.publish(now)
-        YtmServices.onPlayingNow?.invoke(context)
+        // An empty player keeps the last song in PlayingNowStore: the saved queue is on its way back, or Play brings it.
+        val now = now()
+        if (now == null) {
+            store.now.value?.stopped()?.let { stopped ->
+                if (stopped != store.now.value) {
+                    store.publish(stopped)
+                    YtmServices.onPlayingNow?.invoke(context)
+                }
+            }
+        } else if (now != store.now.value) {
+            store.publish(now)
+            YtmServices.onPlayingNow?.invoke(context)
+        }
+        tellDiscord(now)
+    }
+
+    /** The one way Discord hears what the phone plays, so it is told the same from everywhere. */
+    fun tellDiscord(song: PlayingNow? = now()) {
+        // A look that was on its way as the service ended must not bring the card back.
+        if (detached) return
+        YtmServices.onDiscordPlayback?.invoke(context, discordSong(song, services.link.now.value.picked != null))
     }
 
     private fun now(): PlayingNow? {
@@ -70,6 +97,12 @@ internal class PlayingNowPart(private val context: Context, private val services
             moving = player.isPlaying,
             at = SystemClock.elapsedRealtime(),
             speed = player.playbackParameters.speed,
+            uploaded = track.uploaded,
+            artistId = track.artists.firstOrNull { it.id != null }?.id,
+            albumId = track.album?.id,
+            stopped = player.playbackState == Player.STATE_IDLE || player.playbackState == Player.STATE_ENDED,
+            error = player.playerError != null,
+            suppressed = player.playbackSuppressionReason != Player.PLAYBACK_SUPPRESSION_REASON_NONE,
         )
     }
 }

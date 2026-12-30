@@ -117,7 +117,7 @@ jobs:
 
       # No secrets reach this step: it runs the project's tests.
       - name: Unit tests and lint
-        run: ./gradlew :innertube:test :jam:test :link:test :cast:test testDebugUnitTest lintDebug
+        run: ./gradlew :innertube:test :jam:test :link:test :cast:test testDebugUnitTest lintDebug animalsnifferMain
 
       # The keystore lives in RUNNER_TEMP, outside the workspace. keystore.properties is
       # git-ignored and is what the release build reads. Both are removed afterwards.
@@ -134,9 +134,13 @@ jobs:
           YTM_LASTFM_API_KEY: ${{ secrets.LASTFM_API_KEY }}
           YTM_LASTFM_API_SECRET: ${{ secrets.LASTFM_API_SECRET }}
           LYRICS_PROXY_KEY: ${{ secrets.LYRICS_PROXY_KEY_ANDROID_STABLE }}
+          DISCORD_APP_ID: ${{ secrets.DISCORD_APP_ID }}
         run: |
           if [ -z "${YTM_LASTFM_API_KEY//[[:space:]]/}" ] || [ -z "${YTM_LASTFM_API_SECRET//[[:space:]]/}" ]; then
             echo "::warning::The repository secret LASTFM_API_KEY or LASTFM_API_SECRET is not set: Last.fm is off in this build"
+          fi
+          if [ -z "${DISCORD_APP_ID//[[:space:]]/}" ]; then
+            echo "::warning::The repository secret DISCORD_APP_ID is not set: Discord is left out of this build"
           fi
           for name in KEYSTORE_PASSWORD KEY_ALIAS KEY_PASSWORD; do
             case "${!name}" in *$'\n'*|*$'\r'*) echo "::error::ANDROID_$name has a line break in it"; exit 1 ;; esac

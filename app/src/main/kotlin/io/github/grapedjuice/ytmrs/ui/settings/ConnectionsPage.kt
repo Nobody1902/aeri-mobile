@@ -113,7 +113,7 @@ private fun ConnectionsPage(model: AppModel) {
 
 /** What went wrong, under the service it is about. */
 @Composable
-private fun Trouble(text: String) {
+internal fun Trouble(text: String) {
     Text(
         text.replaceFirstChar { it.uppercase() }, color = Ytm.error, fontSize = 13.sp, lineHeight = 1.35.em,
         modifier = Modifier.padding(start = 14.dp, end = 14.dp, bottom = 10.dp),

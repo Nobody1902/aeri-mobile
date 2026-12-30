@@ -8,6 +8,10 @@
         android:name="android.hardware.microphone"
         android:required="false" />
 
+    <queries>
+        <package android:name="com.discord" />
+    </queries>
+
     <application
         android:name=".YtmApp"
         android:allowBackup="false"
@@ -31,6 +35,15 @@
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
                 <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+            <intent-filter>
+                <action android:name="android.intent.action.VIEW" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <category android:name="android.intent.category.BROWSABLE" />
+                <data
+                    android:scheme="${discordScheme}"
+                    android:host="authorize"
+                    android:pathPrefix="/callback" />
             </intent-filter>
             <meta-data
                 android:name="android.app.shortcuts"
